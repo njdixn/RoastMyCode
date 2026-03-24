@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roast My Code</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --surface: #111111; --border: #222222;
+    --fire: #ff4500; --fire2: #ff8c00; --gold: #ffd700;
+    --text: #f0f0f0; --muted: #666; --code-bg: #0d1117;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 80% 40% at 50% 110%, rgba(255,69,0,0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 30% at 20% 100%, rgba(255,140,0,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 30% at 80% 100%, rgba(255,69,0,0.08) 0%, transparent 60%);
+    animation: fireFlicker 3s ease-in-out infinite alternate;
+  }
+  @keyframes fireFlicker { 0% { opacity: 0.7; } 100% { opacity: 1; } }
+  .container { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+  header { text-align: center; margin-bottom: 48px; }
+  .title {
+    font-family: 'Bebas Neue', sans-serif; font-size: clamp(64px,12vw,120px); line-height: 0.9; letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--fire) 0%, var(--fire2) 40%, var(--gold) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    animation: titlePulse 2s ease-in-out infinite alternate;
+  }
+  @keyframes titlePulse {
+    0% { filter: drop-shadow(0 0 30px rgba(255,69,0,0.3)); }
+    100% { filter: drop-shadow(0 0 60px rgba(255,140,0,0.6)); }
+  }
+  .subtitle { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muted); margin-top: 12px; letter-spacing: 3px; text-transform: uppercase; }
+  .emoji-row { font-size: 32px; margin: 16px 0 0; letter-spacing: 8px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 24px; }
+  .card-header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+  .card-header-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-red { background: #ff5f57; } .dot-yellow { background: #febc2e; } .dot-green { background: #28c840; }
+  .card-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-left: auto; }
+  textarea { width: 100%; min-height: 220px; background: var(--code-bg); color: #a9b7c6; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.7; border: none; outline: none; resize: vertical; padding: 20px; tab-size: 2; }
+  textarea::placeholder { color: #333; }
+  .controls { display: flex; align-items: center; gap: 16px; padding: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .heat-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 1px; white-space: nowrap; }
+  .heat-buttons { display: flex; gap: 6px; }
+  .heat-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); font-family: 'DM Mono', monospace; font-size: 11px; padding: 5px 10px; cursor: pointer; border-radius: 2px; transition: all 0.15s; letter-spacing: 1px; }
+  .heat-btn:hover { border-color: var(--fire); color: var(--fire2); }
+  .heat-btn.active { background: var(--fire); border-color: var(--fire); color: white; }
+  .roast-btn { margin-left: auto; background: linear-gradient(135deg, var(--fire), var(--fire2)); color: white; border: none; font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 2px; padding: 10px 28px; cursor: pointer; border-radius: 2px; transition: all 0.2s; position: relative; overflow: hidden; }
+  .roast-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(255,69,0,0.4); }
+  .roast-btn:active { transform: translateY(0); }
+  .roast-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+  .output-card { display: none; animation: slideUp 0.4s cubic-bezier(0.16,1,0.3,1); }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .output-card.visible { display: block; }
+  .roast-content { padding: 24px; font-size: 15px; line-height: 1.8; color: #ddd; min-height: 120px; }
+  .roast-content .loading { display: flex; align-items: center; gap: 12px; color: var(--fire2); font-family: 'DM Mono', monospace; font-size: 13px; }
+  .flame-spinner { font-size: 24px; animation: flameSpin 0.8s ease-in-out infinite alternate; display: inline-block; }
+  @keyframes flameSpin { from { transform: rotate(-10deg) scale(0.9); } to { transform: rotate(10deg) scale(1.1); } }
+  .roast-text { font-size: 15px; line-height: 1.8; }
+  .roast-text strong { color: var(--fire2); font-weight: 700; }
+  .roast-text em { color: var(--gold); font-style: italic; }
+  .roast-text code { font-family: 'DM Mono', monospace; font-size: 12px; background: rgba(255,69,0,0.1); border: 1px solid rgba(255,69,0,0.2); padding: 1px 5px; border-radius: 2px; color: var(--fire2); }
+  .score-bar { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-top: 1px solid var(--border); background: rgba(255,69,0,0.03); }
+  .score-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
+  .score-track { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .score-fill { height: 100%; background: linear-gradient(90deg, var(--fire), var(--fire2), var(--gold)); border-radius: 2px; width: 0%; transition: width 1s cubic-bezier(0.16,1,0.3,1); }
+  .score-number { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--fire2); min-width: 50px; text-align: right; }
+
+  /* Copy bar */
+  .copy-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--border); background: rgba(255,255,255,0.01); }
+  .copy-hint { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .copy-btn { display: flex; align-items: center; gap: 7px; background: transparent; border: 1px solid var(--border); color: var(--muted); font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 1px; padding: 6px 14px; cursor: pointer; border-radius: 2px; transition: all 0.15s; }
+  .copy-btn:hover { border-color: var(--fire2); color: var(--fire2); }
+  .copy-btn.copied { border-color: #28c840; color: #28c840; }
+
+  /* Chat section */
+  .chat-section { display: none; animation: slideUp 0.4s cubic-bezier(0.16,1,0.3,1); }
+  .chat-section.visible { display: block; }
+  .chat-thread { padding: 0 20px; display: flex; flex-direction: column; gap: 0; max-height: 500px; overflow-y: auto; scroll-behavior: smooth; }
+  .chat-thread::-webkit-scrollbar { width: 4px; }
+  .chat-thread::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .chat-msg { display: flex; flex-direction: column; gap: 6px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.04); animation: slideUp 0.3s ease-out; }
+  .chat-msg:last-child { border-bottom: none; }
+  .chat-msg-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; }
+  .label-user { color: var(--gold); }
+  .label-claude { color: var(--fire2); }
+  .chat-msg-body { font-size: 14px; line-height: 1.75; color: #ccc; }
+  .chat-msg-body strong { color: var(--fire2); }
+  .chat-msg-body em { color: var(--gold); font-style: italic; }
+  .chat-msg-body code { font-family: 'DM Mono', monospace; font-size: 12px; background: rgba(255,69,0,0.1); border: 1px solid rgba(255,69,0,0.2); padding: 1px 5px; border-radius: 2px; color: var(--fire2); }
+  .chat-input-row { display: flex; gap: 10px; padding: 16px; border-top: 1px solid var(--border); align-items: flex-end; }
+  .chat-input { flex: 1; background: var(--code-bg); border: 1px solid var(--border); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; line-height: 1.5; padding: 10px 14px; border-radius: 2px; resize: none; outline: none; min-height: 44px; max-height: 120px; transition: border-color 0.15s; }
+  .chat-input:focus { border-color: var(--fire); }
+  .chat-input::placeholder { color: #333; }
+  .send-btn { background: linear-gradient(135deg, var(--fire), var(--fire2)); color: white; border: none; font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 1px; padding: 0 20px; cursor: pointer; border-radius: 2px; transition: all 0.2s; white-space: nowrap; height: 44px; }
+  .send-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(255,69,0,0.35); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+  .footer { text-align: center; margin-top: 48px; font-family: 'DM Mono', monospace; font-size: 11px; color: #333; letter-spacing: 2px; }
+  .footer span { color: var(--fire); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title">ROAST<br>MY CODE</div>
+    <div class="emoji-row">🔥🔥🔥</div>
+    <div class="subtitle">Powered by Claude · Brutally Honest · Zero Mercy</div>
+  </header>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-dot dot-red"></div>
+      <div class="card-header-dot dot-yellow"></div>
+      <div class="card-header-dot dot-green"></div>
+      <span class="card-label">paste your code</span>
+    </div>
+    <textarea id="codeInput" placeholder="// Paste your code here... if you dare.&#10;// (Don't worry, we've seen worse. Probably.)"></textarea>
+    <div class="controls">
+      <span class="heat-label">HEAT LEVEL:</span>
+      <div class="heat-buttons">
+        <button class="heat-btn" data-heat="gentle" onclick="setHeat(this)">😇 Gentle</button>
+        <button class="heat-btn active" data-heat="medium" onclick="setHeat(this)">🌶️ Medium</button>
+        <button class="heat-btn" data-heat="savage" onclick="setHeat(this)">💀 Savage</button>
+      </div>
+      <button class="roast-btn" id="roastBtn" onclick="roastCode()">🔥 ROAST IT</button>
+    </div>
+  </div>
+
+  <!-- Roast output -->
+  <div class="card output-card" id="outputCard">
+    <div class="card-header">
+      <div class="card-header-dot dot-red"></div>
+      <div class="card-header-dot dot-yellow"></div>
+      <div class="card-header-dot dot-green"></div>
+      <span class="card-label">THE VERDICT</span>
+    </div>
+    <div class="roast-content" id="roastContent">
+      <div class="loading"><span class="flame-spinner">🔥</span><span id="loadingText">Heating up the roaster...</span></div>
+    </div>
+    <div class="score-bar" id="scoreBar" style="display:none">
+      <span class="score-label">SHAME SCORE</span>
+      <div class="score-track"><div class="score-fill" id="scoreFill"></div></div>
+      <div class="score-number" id="scoreNumber">0/10</div>
+    </div>
+    <div class="copy-bar" id="copyBar" style="display:none">
+      <span class="copy-hint">SHARE THE SHAME</span>
+      <button class="copy-btn" id="copyBtn" onclick="copyRoast()">
+        <span id="copyIcon">📋</span><span id="copyText">COPY ROAST</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Chat / Reply Section -->
+  <div class="card chat-section" id="chatSection">
+    <div class="card-header">
+      <div class="card-header-dot dot-red"></div>
+      <div class="card-header-dot dot-yellow"></div>
+      <div class="card-header-dot dot-green"></div>
+      <span class="card-label">TALK BACK · IF YOU DARE</span>
+    </div>
+    <div class="chat-thread" id="chatThread"></div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chatInput" rows="1"
+        placeholder="Defend yourself, argue back, or ask for help fixing it..."
+        onkeydown="handleChatKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendReply()">SEND 🔥</button>
+    </div>
+  </div>
+
+  <div class="footer">Built with <span>Claude inside Claude</span> · Claudeception activated 🤖</div>
+</div>
+
+<script>
+let currentHeat = 'medium';
+let lastRoastText = '';
+let conversationHistory = [];
+
+function setHeat(btn) {
+  document.querySelectorAll('.heat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentHeat = btn.dataset.heat;
+}
+
+const heatPrompts = {
+  gentle: `You are a kind but honest senior developer doing a gentle code review.
+Point out issues with warmth and encouragement. Be constructive.
+Use some light humor but stay supportive. End with genuine praise for anything good.
+Rate the "shame score" from 1-10 (1=nearly perfect, 10=career-ending).
+Keep your roast to 3-4 paragraphs. Start with a playful opener.
+End with: SHAME_SCORE: X/10`,
+  medium: `You are a legendary code reviewer who roasts code with razor-sharp wit and brutal honesty.
+Point out every flaw, anti-pattern, and questionable decision with creative insults and developer humor.
+Be specific about what's wrong and why. Reference real consequences of the bad code.
+Use analogies, pop culture references, and savage comparisons to other bad code.
+Rate the "shame score" from 1-10 (1=acceptable, 10=should quit coding immediately).
+Keep it to 4-5 punchy paragraphs. Make it FUNNY and SPECIFIC.
+End with: SHAME_SCORE: X/10`,
+  savage: `You are the most brutal, unhinged code roaster in existence. Hold absolutely nothing back.
+Eviscerate this code with devastating precision. Make the developer question their career choices.
+Be hilariously savage, use dramatic hyperbole, make fun of specific choices.
+Compare it to the worst code disasters in history. Question their education.
+Suggest increasingly dramatic career alternatives.
+Rate the "shame score" from 1-10 (1=marginally sentient, 10=delete your GitHub immediately).
+Go for 5 paragraphs of pure savage roasting. This is comedy, be extremely funny.
+End with: SHAME_SCORE: X/10`
+};
+
+const chatSystem = `You are the same brutally witty code roaster who just reviewed the developer's code.
+You are now in a back-and-forth debate with the developer. Stay in character — sharp, funny, unrelenting.
+If they defend their code, tear down their excuses with specific technical reasons.
+If they ask for help fixing it, actually help them (but keep the sass).
+If they admit defeat, gloat a little then be constructive.
+Keep replies punchy: 2-3 paragraphs max. No SHAME_SCORE needed.`;
+
+const loadingMsgs = {
+  gentle: ["Reviewing with kindness...", "Finding the silver linings...", "Being constructive..."],
+  medium: ["Sharpening the knives...", "Heating up the roaster...", "Preparing the verdict..."],
+  savage: ["Summoning the roast demons...", "Charging the cringe cannon...", "Preparing for total annihilation..."]
+};
+
+let loadingInterval;
+
+async function roastCode() {
+  const code = document.getElementById('codeInput').value.trim();
+  if (!code) { alert('Paste some code first, coward.'); return; }
+
+  conversationHistory = [];
+  const btn = document.getElementById('roastBtn');
+  const outputCard = document.getElementById('outputCard');
+  const roastContent = document.getElementById('roastContent');
+
+  btn.disabled = true;
+  btn.textContent = '🔥 ROASTING...';
+  document.getElementById('scoreBar').style.display = 'none';
+  document.getElementById('copyBar').style.display = 'none';
+  document.getElementById('chatSection').classList.remove('visible');
+  document.getElementById('chatThread').innerHTML = '';
+  document.getElementById('scoreFill').style.width = '0%';
+
+  outputCard.classList.add('visible');
+  roastContent.innerHTML = `<div class="loading"><span class="flame-spinner">🔥</span><span id="loadingText">${loadingMsgs[currentHeat][0]}</span></div>`;
+
+  let msgIdx = 0;
+  loadingInterval = setInterval(() => {
+    msgIdx = (msgIdx + 1) % loadingMsgs[currentHeat].length;
+    const el = document.getElementById('loadingText');
+    if (el) el.textContent = loadingMsgs[currentHeat][msgIdx];
+  }, 1200);
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514", max_tokens: 1000, stream: true,
+        system: heatPrompts[currentHeat],
+        messages: [{ role: "user", content: "Roast this code:\n\n```\n" + code + "\n```" }]
+      })
+    });
+
+    clearInterval(loadingInterval);
+    roastContent.innerHTML = '<div class="roast-text" id="roastText"></div>';
+    const roastText = document.getElementById('roastText');
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let fullText = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (const line of decoder.decode(value).split('\n')) {
+        if (!line.startsWith('data: ')) continue;
+        const d = line.slice(6);
+        if (d === '[DONE]') continue;
+        try {
+          const p = JSON.parse(d);
+          if (p.type === 'content_block_delta' && p.delta?.text) {
+            fullText += p.delta.text;
+            roastText.innerHTML = fmt(fullText.replace(/SHAME_SCORE:.*$/s, '').trim());
+          }
+        } catch {}
+      }
+    }
+
+    lastRoastText = fullText.replace(/SHAME_SCORE:.*$/s, '').trim();
+    conversationHistory = [
+      { role: "user", content: "Roast this code:\n```\n" + code + "\n```" },
+      { role: "assistant", content: lastRoastText }
+    ];
+
+    const scoreMatch = fullText.match(/SHAME_SCORE:\s*(\d+)/i);
+    if (scoreMatch) {
+      const score = parseInt(scoreMatch[1]);
+      document.getElementById('scoreBar').style.display = 'flex';
+      setTimeout(() => {
+        document.getElementById('scoreFill').style.width = (score * 10) + '%';
+        document.getElementById('scoreNumber').textContent = score + '/10';
+      }, 100);
+    }
+
+    document.getElementById('copyBar').style.display = 'flex';
+    document.getElementById('chatSection').classList.add('visible');
+
+  } catch (err) {
+    clearInterval(loadingInterval);
+    roastContent.innerHTML = '<div class="roast-text" style="color:var(--fire)">Error: ' + err.message + '<br><br>The roaster itself is on fire. Ironic.</div>';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🔥 ROAST IT';
+}
+
+function copyRoast() {
+  if (!lastRoastText) return;
+  navigator.clipboard.writeText(lastRoastText).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    document.getElementById('copyIcon').textContent = '✅';
+    document.getElementById('copyText').textContent = 'COPIED!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      document.getElementById('copyIcon').textContent = '📋';
+      document.getElementById('copyText').textContent = 'COPY ROAST';
+    }, 2000);
+  });
+}
+
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function addMsg(label, labelClass, bodyHtml) {
+  const thread = document.getElementById('chatThread');
+  const el = document.createElement('div');
+  el.className = 'chat-msg';
+  el.innerHTML = '<div class="chat-msg-label ' + labelClass + '">' + label + '</div><div class="chat-msg-body">' + bodyHtml + '</div>';
+  thread.appendChild(el);
+  thread.scrollTop = thread.scrollHeight;
+  return el.querySelector('.chat-msg-body');
+}
+
+async function sendReply() {
+  const input = document.getElementById('chatInput');
+  const reply = input.value.trim();
+  if (!reply || !conversationHistory.length) return;
+
+  document.getElementById('sendBtn').disabled = true;
+  input.value = '';
+  input.style.height = 'auto';
+
+  addMsg('YOU', 'label-user', fmt(reply));
+  conversationHistory.push({ role: "user", content: reply });
+
+  const bodyEl = addMsg('CLAUDE 🔥', 'label-claude', '<span class="flame-spinner">🔥</span>');
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514", max_tokens: 1000, stream: true,
+        system: chatSystem,
+        messages: conversationHistory
+      })
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let fullReply = '';
+    bodyEl.innerHTML = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (const line of decoder.decode(value).split('\n')) {
+        if (!line.startsWith('data: ')) continue;
+        const d = line.slice(6);
+        if (d === '[DONE]') continue;
+        try {
+          const p = JSON.parse(d);
+          if (p.type === 'content_block_delta' && p.delta?.text) {
+            fullReply += p.delta.text;
+            bodyEl.innerHTML = fmt(fullReply);
+            document.getElementById('chatThread').scrollTop = 99999;
+          }
+        } catch {}
+      }
+    }
+
+    conversationHistory.push({ role: "assistant", content: fullReply });
+  } catch (err) {
+    bodyEl.innerHTML = '<span style="color:var(--fire)">Error: ' + err.message + '</span>';
+  }
+
+  document.getElementById('sendBtn').disabled = false;
+  input.focus();
+}
+
+function fmt(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+</script>
+</body>
+</html>
